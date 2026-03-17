@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>9/B Ultra Network Manager</title>
+    <style>
+        :root { --neon: #00ff41; --bg: #050505; --red: #ff3131; --blue: #008cff; }
+        body { background: var(--bg); color: var(--neon); font-family: 'Courier New', monospace; padding: 20px; }
+        .main-panel { max-width: 900px; margin: auto; border: 1px solid var(--neon); padding: 20px; box-shadow: 0 0 15px rgba(0,255,65,0.1); }
+        
+        .overlay { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.9); z-index: 999; justify-content: center; align-items: center; 
+        }
+        .modal { 
+            background: #000; border: 2px solid var(--neon); padding: 30px; 
+            width: 450px; text-align: center; box-shadow: 0 0 40px var(--neon); 
+        }
+
+        .wifi-card { background: #111; border: 1px solid #333; padding: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--neon); }
+        .btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 8px 12px; cursor: pointer; margin: 3px; font-weight: bold; transition: 0.3s; font-size: 11px; }
+        .btn:hover { background: var(--neon); color: #000; }
+        .btn-red { border-color: var(--red); color: var(--red); }
+        .btn-red:hover { background: var(--red); color: #fff; }
+        .btn-blue { border-color: var(--blue); color: var(--blue); }
+        .btn-blue:hover { background: var(--blue); color: #fff; }
+
+        input { background: #000; border: 1px solid var(--neon); color: #fff; padding: 10px; margin: 10px 0; width: 80%; }
+        #terminal { background: #000; height: 100px; border-top: 1px solid #222; margin-top: 20px; padding: 10px; font-size: 12px; color: #008800; overflow-y: auto; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="main-panel">
+    <h1 style="letter-spacing: 5px;">[ 9/B NETWORK EXPLOIT CENTER ]</h1>
+    
+    <div style="margin-bottom: 20px; background: #111; padding: 15px; border: 1px solid #222;">
+        <span style="font-size: 12px; color: #888;">> YENİ HEDEF EKLE</span><br>
+        <input type="text" id="addSSID" placeholder="Wi-Fi Adı (SSID)" style="width: 35%;">
+        <input type="text" id="addPass" placeholder="Şifre" style="width: 35%;">
+        <button class="btn" onclick="agEkle()">SİSTEME KAYDET</button>
+    </div>
+
+    <div id="listBody">
+        </div>
+
+    <div id="terminal">> Sistem Aktif. Okul ağı veritabanı yüklendi...</div>
+</div>
+
+<div id="modalOverlay" class="overlay">
+    <div id="modalBox" class="modal"></div>
+</div>
+
+<script>
+    let activeIndex = -1;
+
+    // OKUL İÇİN VARSAYILAN KAYITLI AĞLAR
+    const varsayilanAglar = [
+        { ssid: "Fatih_WiFi_Okul", pass: "fatih.1234_meb" },
+        { ssid: "Mudurluk_Ozel", pass: "admin_2026_9b" },
+        { ssid: "Ogretmenler_Odasi", pass: "cay_saati_wifi" },
+        { ssid: "Kantin_Misafir", pass: "tost_ayran_bedava" }
+    ];
+
+    window.onload = function() {
+        // Eğer veritabanı boşsa varsayılanları yükle
+        if (!localStorage.getItem('v5data')) {
+            localStorage.setItem('v5data', JSON.stringify(varsayilanAglar));
+        }
+        listeyiGuncelle();
+    };
+
+    function listeyiGuncelle() {
+        const list = JSON.parse(localStorage.getItem('v5data')) || [];
+        const container = document.getElementById('listBody');
+        container.innerHTML = "";
+        
+        list.forEach((item, index) => {
+            container.innerHTML += `
+                <div class="wifi-card">
+                    <div>
+                        <div style="font-size: 10px; color: #008800;">[ BAĞLANTI AKTİF ]</div>
+                        <strong>📡 ${item.ssid}</strong>
+                    </div>
+                    <div>
+                        <button class="btn" onclick="ekranSifreGoster(${index})">ŞİFRE</button>
+                        <button class="btn btn-blue" onclick="ekranSifreYenile(${index})">YENİLE</button>
+                        <button class="btn" onclick="ekranRatSec(${index})">RAT</button>
+                        <button class="btn btn-red" onclick="ekranSilmeOnay(${index})">SİL</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function agEkle() {
+        const s = document.getElementById('addSSID').value;
+        const p = document.getElementById('addPass').value;
+        if(!s || !p) return;
+        let list = JSON.parse(localStorage.getItem('v5data')) || [];
+        list.push({ssid: s, pass: p});
+        localStorage.setItem('v5data', JSON.stringify(list));
+        listeyiGuncelle();
+        log(`[+] ${s} manuel olarak eklendi.`);
+    }
+
+    function modalAc(html) {
+        document.getElementById('modalBox').innerHTML = html;
+        document.getElementById('modalOverlay').style.display = 'flex';
+    }
+
+    function modalKapat() {
+        document.getElementById('modalOverlay').style.display = 'none';
+        listeyiGuncelle();
+    }
+
+    function ekranSifreGoster(index) {
+        let list = JSON.parse(localStorage.getItem('v5data'));
+        modalAc(`
+            <h2>ŞİFRE DEŞİFRE EDİLDİ</h2>
+            <p>Hedef SSID: ${list[index].ssid}</p>
+            <div style="background:#111; padding:20px; font-size:24px; border:2px solid var(--neon); color:#fff; letter-spacing:3px;">
+                ${list[index].pass}
+            </div>
+            <br>
+            <button class="btn" onclick="modalKapat()">GERİ DÖN</button>
+        `);
+        log(`[*] ${list[index].ssid} şifresi görüntülendi.`);
+    }
+
+    function ekranSifreYenile(index) {
+        activeIndex = index;
+        let list = JSON.parse(localStorage.getItem('v5data'));
+        modalAc(`
+            <h2>VERİ GÜNCELLEME</h2>
+            <p>${list[index].ssid} için yeni şifre atayın:</p>
+            <input type="text" id="newInputPass" value="${list[index].pass}"><br>
+            <button class="btn btn-blue" onclick="sifreKaydet()">VERİTABANINI GÜNCELLE</button>
+            <button class="btn" onclick="modalKapat()">İPTAL</button>
+        `);
+    }
+
+    function sifreKaydet() {
+        let yeni = document.getElementById('newInputPass').value;
+        let list = JSON.parse(localStorage.getItem('v5data'));
+        list[activeIndex].pass = yeni;
+        localStorage.setItem('v5data', JSON.stringify(list));
+        log(`[!] Şifre değiştirildi: ${yeni}`);
+        modalKapat();
+    }
+
+    function ekranSilmeOnay(index) {
+        activeIndex = index;
+        modalAc(`
+            <h2 style="color:var(--red)">DİKKAT: KAYIT SİLİNSİN Mİ?</h2>
+            <p>Seçilen ağ veritabanından kalıcı olarak kaldırılacak.</p>
+            <button class="btn btn-red" onclick="gercektenSil()">EVET, SİSTEMDEN KALDIR</button>
+            <button class="btn" onclick="modalKapat()">VAZGEÇ</button>
+        `);
+    }
+
+    function gercektenSil() {
+        let list = JSON.parse(localStorage.getItem('v5data'));
+        list.splice(activeIndex, 1);
+        localStorage.setItem('v5data', JSON.stringify(list));
+        log(`[-] Ağ kaydı başarıyla silindi.`);
+        modalKapat();
+    }
+
+    function ekranRatSec(index) {
+        let ssid = JSON.parse(localStorage.getItem('v5data'))[index].ssid;
+        modalAc(`
+            <h2 style="color:var(--red)">RAT MODÜLÜ SEÇİMİ</h2>
+            <p>Hedef: ${ssid}</p>
+            <button class="btn" onclick="ratAnimasyon('${ssid}', 'Keylogger')">KEYLOGGER V1.0</button><br>
+            <button class="btn" onclick="ratAnimasyon('${ssid}', 'Remote Shell')">REMOTE SHELL</button><br>
+            <button class="btn" onclick="ratAnimasyon('${ssid}', 'Spy-Cam')">SPY-CAM ACCESS</button><br><br>
+            <button class="btn btn-red" onclick="modalKapat()">İPTAL ET</button>
+        `);
+    }
+
+    function ratAnimasyon(ssid, tip) {
+        modalAc(`
+            <h2>OPERASYON BAŞLATILDI</h2>
+            <div id="pBar" style="font-size:20px; margin:20px 0;">Sızılıyor... %0</div>
+            <p style="font-size:10px; color:#555;">Payload: root/inject/${tip.toLowerCase()}.exe</p>
+        `);
+        let p = 0;
+        let t = setInterval(() => {
+            p += 10;
+            document.getElementById('pBar').innerText = `Sızılıyor... %${p}`;
+            if(p >= 100) {
+                clearInterval(t);
+                modalAc(`
+                    <h2 style="color:var(--neon)">BAĞLANTI KURULDU!</h2>
+                    <p>${ssid} üzerinde ${tip} modülü şu an aktif.</p>
+                    <button class="btn" onclick="modalKapat()">KONTROL PANELİNE DÖN</button>
+                `);
+                log(`[+++] KRİTİK ERİŞİM: ${ssid} -> ${tip} aktif hale getirildi.`);
+            }
+        }, 250);
+    }
+
+    function log(m) {
+        const term = document.getElementById('terminal');
+        term.innerHTML += `<br>> ${m}`;
+        term.scrollTop = term.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
